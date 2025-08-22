@@ -1,0 +1,286 @@
+﻿@page "/"
+@using BlazorChatSignalR.Shared
+@inject NavigationManager NavigationManager
+@implements IAsyncDisposable
+@inject IJSRuntime JSRuntime
+<PageTitle>SignalR Chat</PageTitle>
+<h3>SignalR Chat</h3>
+<style>
+    .ikrNoti_Button {
+        width: 22px;
+        height: 22px;
+        line-height: 22px;
+        border-radius: 50%;
+        -moz-border-radius: 50%;
+        -webkit-border-radius: 50%;
+        background: #2e467c;
+        margin: -3px 10px 0 10px;
+        cursor: pointer
+    }
+
+    .ikrNoti_Counter {
+        display: block;
+        position: absolute;
+        background: #e1141e;
+        color #fff;
+        font-size: 12px;
+        font-weight: 400;
+        padding: 1px 3px;
+        margin: -8px 0 0 25px;
+        border-radius: 2px;
+        -moz-border-radius: 2px;
+        -webkit-border-radius: 2px;
+        z-index: 1
+    }
+
+    .ikrNotifications {
+        display: none;
+        width: 300px;
+        position: absolute;
+        top: 94px;
+        left: 282px;
+        background: #fff;
+        border: solid1px rgba(100,100,100,.2);
+        -webkit-box-shadow: 0 3px 8px rgba(0,0,0,.2);
+        z-index: 1000
+    }
+
+        .ikrNotifications:before {
+            content: '';
+            display: block;
+            width: 0px;
+            height: 0;
+            color: transparent;
+            border: 10px solid #ccc;
+            border-color: transparent transparent #fff;
+            margin-top: -20px;
+            margin-left: 10px;
+        }
+
+        .ikrNotifications h3 {
+            display: block;
+            color: #333;
+            background: #fff;
+            font-weight: 700;
+            padding: 8px;
+            margin: 0;
+            font-size: 12px;
+            border-bottom: solid 1px rgba(100,100,100,.3);
+        }
+
+        .ikrNotifications .ikrSeeAll {
+            background: #f6f7f8;
+            padding: 8px;
+            font-size: 12px;
+            font-weight: 700;
+            border-top: solid 1px rgba(100,100,100,.3);
+            text-align: center
+        }
+
+            .ikrNotifications .ikrSeeAll a {
+                color: #3b5998
+            }
+
+                .ikrNotifications .ikrSeeAll a:hover {
+                    background: #f6f7f8;
+                    color: #3b5998;
+                    text-decoration: underline
+                }
+
+    .ikrNotificationItem {
+        height: 300px;
+        overflow-y: scroll;
+        background-color: #f0f8ff
+    }
+
+    .ikrSingleNotiDiv {
+        border-top: 1px solid #ccc;
+        margin-bottom: 20px;
+        cursor: pointer;
+        color: #000
+    }
+
+    .ikrSingleNotiDivUnReadColor {
+        color: #c00
+    }
+
+    .ikrNotificationTitle {
+        font-weight: 700;
+        margin-left: 10px;
+    }
+
+    .ikrNotificationBody {
+        margin: 0 10px 0 10px;
+    }
+
+    .ikrNotiCreatedDate {
+        text-align: right;
+        margin-right: 10px;
+    }
+
+    .ikrNotiFromPropName {
+        margin-left: 4px;
+    }
+
+    ::webkit-scrollbar {
+        width: 2px;
+    }
+
+    ::webkit-scrollbar-track {
+        background: #f1f1f1
+    }
+
+    ::webkit-scrollbar-thumb {
+        background: #888
+    }
+
+        ::webkit-scrollbar-thumb:hover {
+            background: #555
+        }
+
+</style>
+
+@*============================Start Notification Part==============================*@
+<div id="notI_Container">
+    <div class="ikrNoti_Counter">@currentUserMsgList.Count()</div>
+
+    <div class="ikrNoti_Button" style="background: #2E467C" @onclick="NotificationHideShow"></div>
+    <div class="ikrNotifications" style="display:@BoxCss !important" @onclick="NotificationHideShow">
+        <h3>Notifications(<span class="notiCounterOnHead">@currentUserMsgList.Count()</span>)</h3>
+        <div class="ikrNotificationItem">
+            @foreach(var nmObj in currentUserMsgList){
+                if(nmObj.SenderName != notficationMessage.SenderName){
+                <div class="ikrSingleNotiDiv" notiId="@nmObj.MsgId">
+                    <h4 class="ikrNotiFromPropName">Sender : @nmObj.SenderName</h4>
+                    <h5 class="ikrNotificationTitle">@nmObj.MsgTitle</h5>
+                    <div class="ikrNotificationBody">@nmObj.MsgBody</div>
+                    <div class="ikrNotiCreatedDate">@nmObj.MsgDatest</div>
+                </div>
+                }
+            }
+        </div>
+        <div class="ikrSeeAll"><a href="#">See All</a></div>
+    </div>
+</div>
+@*============================End Notification Part================================*@
+@*============================Start Sending Massage Part================================*@
+<br />
+<br />
+@*============================End Sending Massage Part================================*@
+
+@if(!IsConnected)
+{
+    <div class="input-group">
+            Sender Name:
+            <input @bind="notficationMessage.SenderName" class="form-control" placeholder="What`s your name?" />
+        <button class="btn btn-primary form-control-append" @onclick="Connect">
+        Connect
+        </button>
+    </div>
+}
+else
+{
+   <span>Reciever Name:</span>
+  <input @bind="notficationMessage.RecieverName" class="form-control" placeholder="Reciever Name" />
+        <span>Reciever Name:</span>
+  <input @bind="notficationMessage.MsgTitle" class="form-control" placeholder="Message Title" />
+    <textarea @ref="TextAreaRedf"  disabled style="width:100%; height:500px;">
+        @foreach (var nmObj in currentUserMsgList)
+        {
+
+            @(" "+nmObj.SenderName+" : "+nmObj.MsgBody)
+            ;
+
+            
+            
+        }
+    </textarea>
+    <div class="input-group">
+            <input @bind-value="notficationMessage.MsgBody"
+        @bind-value:event="oninput"
+        @onkeyup="HandleInput"
+        class="form-control"/>
+        <button class="btn btn-primary form-group-append"
+        @onclick="Send"
+            disabled="@(!IsConnected||ISMessageNull)">
+            Send
+        </button>
+
+    </div>
+}
+
+
+    @code{
+        private List<NotficationMessage> allNotificationMsg = new List<NotficationMessage>();
+        private List<NotficationMessage> currentUserMsgList = new List<NotficationMessage>();
+        private NotficationMessage notficationMessage = new NotficationMessage();
+        private HubConnection? hubConnection;
+        private string messages = string.Empty;
+        private string username = string.Empty;
+        private string message = string.Empty;
+        private string BoxCss = "none";
+        ElementReference TextAreaRedf ;
+    protected override async Task OnInitializedAsync()
+    {
+   
+    }
+    private async Task Connect()
+    {
+        hubConnection = new HubConnectionBuilder()
+            .WithUrl(NavigationManager.ToAbsoluteUri($"/chathub?sender={notficationMessage.SenderName}")).Build();
+
+
+        hubConnection.On<string, string, string, string>("GetThatMessageDude", (sender, reciever, msgTitle, msgBody) =>
+        {
+            allNotificationMsg.Add(new NotficationMessage()
+            {
+                MsgId = allNotificationMsg.Count() + 1,
+                    SenderName = sender,
+                    RecieverName=reciever,
+                    MsgTitle=msgTitle,
+                    MsgBody=msgBody+"."+"\n"
+
+            });
+            currentUserMsgList = allNotificationMsg.Where(x => x.SenderName != notficationMessage.SenderName).ToList();
+
+            JSRuntime.InvokeVoidAsync("scrollToBottom", TextAreaRedf);
+            StateHasChanged();
+        });
+
+        await hubConnection.StartAsync();
+    }
+    private async Task Send()
+    {
+        if (hubConnection!=null)
+        {
+
+            await hubConnection.SendAsync("AddMessageToChat", notficationMessage.SenderName,notficationMessage.RecieverName,
+                                         notficationMessage.MsgTitle, notficationMessage.MsgBody);
+            
+            notficationMessage.MsgTitle = string.Empty;
+            notficationMessage.MsgBody = string.Empty;
+        }
+    }
+    public bool IsConnected => hubConnection?.State == HubConnectionState.Connected;
+    public bool ISMessageNull => string.IsNullOrEmpty(notficationMessage.MsgBody) ? true : false;
+    private void NotificationHideShow()
+    {
+        if (BoxCss == "none") BoxCss = "block";
+        else BoxCss = "none";
+    }
+    private async Task HandleInput(KeyboardEventArgs args)
+    {
+        if(args.Key.Equals("Enter"))
+        {
+            await Send();
+        }
+    }
+    public async ValueTask DisposeAsync()
+    {
+        if(hubConnection!=null)
+        {
+            await hubConnection.DisposeAsync();
+        }
+    }
+
+}
